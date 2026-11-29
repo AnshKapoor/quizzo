@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { OrderCard } from '../../types';
 import { sameSentence, wordPlacement } from '../../lib/answer';
 import { shuffleIndexes } from '../../lib/util';
+import { speak } from '../../lib/speech';
 import { CardAction, CheckButton, Explanation, Feedback, SpeakButton } from '../common';
 import { useDragDrop } from '../useDragDrop';
 import { useFlip } from '../useFlip';
@@ -37,11 +38,14 @@ export function OrderView({ card, lang, onAnswer }: CardViewProps<OrderCard>) {
     : [];
   // Words glide between the pool and the sentence.
   const flip = useFlip<HTMLDivElement>([built, locked]);
+  /** Reads a word aloud when it is placed, like Duolingo (nothing on devices without speech). */
+  const say = (i: number) => speak(card.tokens[i].replace(/^[\s.,;:!?«»„“”"'()]+|[\s.,;:!?«»„“”"'()]+$/g, ''), lang, 0.85);
 
   // Drag a word into the sentence (onto a word = insert before it), within it, or back to the pool.
   const startDrag = useDragDrop<number>((tok, zone) => {
     if (locked) return;
     flip.skipNext(tok); // already where it was dropped
+    if (zone !== 'pool') say(tok);
     setBuilt((b) => {
       const rest = b.filter((i) => i !== tok);
       if (zone === 'pool') return rest;
@@ -85,7 +89,10 @@ export function OrderView({ card, lang, onAnswer }: CardViewProps<OrderCard>) {
             className={`token draggable ${built.includes(i) ? 'used' : ''}`}
             disabled={locked || built.includes(i)}
             onPointerDown={(e) => startDrag(e, i)}
-            onClick={() => setBuilt((b) => [...b, i])}
+            onClick={() => {
+              say(i);
+              setBuilt((b) => [...b, i]);
+            }}
           >
             {card.tokens[i]}
           </button>

@@ -270,12 +270,16 @@ export class CloudClient {
       if (have[i] !== undefined) images[i] = have[i];
       else missing.push(i);
     }
-    for (let i = 0; i < missing.length; i += IMAGE_BATCH_IDS) {
-      const got = await this.call<{ images: Record<string, string> }>(
-        { action: 'getImages' },
-        { ids: missing.slice(i, i + IMAGE_BATCH_IDS) },
-      );
+    // The script stops a response at about IMAGE_REPLY_CHARS (clips can be large), so ask again for the rest.
+    let left = missing;
+    while (left.length) {
+      const got = await this.call<{ images: Record<string, string> }>({ action: 'getImages' }, { ids: left.slice(0, IMAGE_BATCH_IDS) });
+      const names = Object.keys(got.images);
       Object.assign(images, got.images);
+      const next = left.filter((i) => images[i] === undefined);
+      // Nothing new came back: the Sheet doesn't have the rest (an incomplete upload); don't loop forever.
+      if (!names.length || next.length === left.length) break;
+      left = next;
     }
     const { imageIds: _ids, ...rest } = data;
     return JSON.stringify({ ...rest, images });
@@ -300,6 +304,11 @@ export class CloudClient {
     const s = librarySummary(lib);
     const full = JSON.parse(stampedBackup(lib, device));
     const images: Record<string, string> = full.images ?? {};
+    // Script versions before 4 silently drop anything that isn't a picture, which would lose the recordings.
+    if (Object.values(images).some((v) => v.startsWith('data:audio/')) && (await this.scriptVersion()) < 4)
+      throw new CloudError(
+        'Your cards have audio, and the script in your Sheet is too old to store it. Update the script (see "Update the script" in Backup), then back up again.',
+      );
     let data: string;
     if (Object.keys(images).length && (await this.scriptVersion()) >= 2) {
       const stored = new Set((await this.call<{ ids: string[] }>({ action: 'imageIds' })).ids);
@@ -340,7 +349,10 @@ export function defaultDeviceName(): string {
 
 // ---- the script that runs inside the user's Google Sheet ----
 
-export const SCRIPT_VERSION = 3;
+export const SCRIPT_VERSION = 4;
+
+/** The script ends a download reply once it holds about this many characters of pictures and clips. */
+const IMAGE_REPLY_CHARS = 6_000_000;
 
 /** Google Apps Script source. KEY is filled in per user. */
 export function appsScript(key: string): string {
@@ -360,7 +372,7 @@ const COLS = 9;         // columns in the backups tab
 const CHUNK = 40000;    // characters per cell (a cell holds at most 50,000)
 const DATA_TAB = 'Quizzo backups';
 const INFO_TAB = 'Quizzo';
-const IMG_TAB = 'Quizzo images'; // each card picture once, shared by all backups
+const IMG_TAB = 'Quizzo images'; // each card picture and audio clip once, shared by all backups
 
 function doGet(e) {
   return handle_(e && e.parameter ? e.parameter : {}, null);
@@ -523,7 +535,7 @@ function putImages_(images) {
     const now = Date.now();
     Object.keys(images).forEach(function (id) {
       const src = String(images[id] || '');
-      if (have[id] || !/^[0-9a-z-]+$/.test(id) || src.indexOf('data:image/') !== 0) return;
+      if (have[id] || !/^[0-9a-z-]+$/.test(id) || (src.indexOf('data:image/') !== 0 && src.indexOf('data:audio/') !== 0)) return;
       const pieces = [];
       for (let i = 0; i < src.length; i += CHUNK) pieces.push(src.slice(i, i + CHUNK));
       pieces.forEach(function (piece, i) { values.push([id, i + 1, pieces.length, now, '|' + piece]); });
@@ -550,9 +562,14 @@ function getImages_(ids) {
     if (want[id]) (parts[id] = parts[id] || []).push(r);
   });
   const out = {};
+  let size = 0;
+  // Audio clips can be large: stop once a reply is big enough (always one at least); the app asks for the rest.
   Object.keys(parts).forEach(function (id) {
+    if (size >= ${IMAGE_REPLY_CHARS}) return;
     const rows = parts[id].sort(function (a, b) { return Number(a[1]) - Number(b[1]); });
-    if (rows.length === Number(rows[0][2])) out[id] = rows.map(function (r) { return String(r[4]).slice(1); }).join('');
+    if (rows.length !== Number(rows[0][2])) return;
+    out[id] = rows.map(function (r) { return String(r[4]).slice(1); }).join('');
+    size += out[id].length;
   });
   return out;
 }

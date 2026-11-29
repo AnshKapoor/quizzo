@@ -7,6 +7,7 @@ import { CardView } from '../components/cards/CardView';
 import { CARD_HELP } from '../lib/help';
 import { Help } from './Help';
 import { ImageField } from '../components/ImageField';
+import { AudioField } from '../components/AudioField';
 import { imageFromTransfer, imageToDataUrl } from '../lib/image';
 import { Field } from '../components/common';
 
@@ -77,7 +78,7 @@ export function CardEditor({ deck, card, kind: startKind, defaultTime, onSave, o
   const [tab, setTab] = useState<'form' | 'preview'>('form');
   /** The optional extras start open only when the card already uses one of them. */
   const [hadExtras] = useState(
-    () => !!(form.image || form.hint || form.hintImage || form.explanation || form.tags || form.time),
+    () => !!(form.image || form.audio || form.hint || form.hintImage || form.explanation || form.tags || form.time),
   );
   const help = CARD_HELP[kind];
   const isEmpty = JSON.stringify(form) === JSON.stringify(blankForm(kind));
@@ -320,13 +321,19 @@ export function CardEditor({ deck, card, kind: startKind, defaultTime, onSave, o
           )}
 
           <details className="fold" data-tour="more-options" open={hadExtras}>
-            <summary>More options: picture, hint, tags, time</summary>
+            <summary>More options: picture, audio, hint, tags, time</summary>
             <div className="fold-body">
               <ImageField
                 label="Question picture"
                 value={form.image}
                 onChange={(v) => set('image', v)}
                 help="Shown with the question or instruction. Tip: paste a picture while typing the question and it lands here."
+              />
+              <AudioField
+                label="Audio"
+                value={form.audio}
+                onChange={(v) => set('audio', v)}
+                help="A recording of your own voice or an audio file (a native speaker, a song line). Learners play it with the 🔊 button on the card. It is stored with your backups, including the Google Sheet. Recordings up to 5 minutes, files up to 2 MB."
               />
               <div data-image-target="hint" className="hint-group">
                 {text('hint', 'Hint')}

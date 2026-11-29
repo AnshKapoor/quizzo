@@ -80,6 +80,9 @@
       "artifactName": "Quizzo-Portable-${version}.${ext}"
     },
     "mac": {
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Quizzo records audio for your flashcards."
+      },
       "target": [
         {
           "target": "dmg",

@@ -32,6 +32,11 @@ interface BaseCard {
   image?: string;
   /** Picture shown with the hint. */
   hintImage?: string;
+  /**
+   * A recording or clip played with the question (e.g. a native speaker). Stored like a picture:
+   * `img:<id>` in the library (the clip lives in `Library.images`), a data URL or https link in deck files.
+   */
+  audio?: string;
   /** Shown after answering (grammar rule, mnemonic, ...). */
   explanation?: string;
   /** Epoch ms of the last edit in the card editor. Used to merge backups; missing = unknown (older cards). */

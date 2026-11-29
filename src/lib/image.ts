@@ -8,7 +8,8 @@ import type { Card, Deck, Library } from '../types';
 import { fingerprint } from './util';
 
 export const IMAGE_REF = 'img:';
-const FIELDS = ['image', 'hintImage'] as const;
+// `audio` is stored in the same place: clips are named and uploaded exactly like pictures.
+const FIELDS = ['image', 'hintImage', 'audio'] as const;
 
 /** Longest side of a stored picture, in pixels. Plenty for a card, small enough for phone storage. */
 export const MAX_IMAGE_SIDE = 800;

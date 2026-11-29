@@ -13,6 +13,7 @@ import { SequenceView } from './SequenceView';
 import { SpotView } from './SpotView';
 import { TableView } from './TableView';
 import { useImageSrc } from '../ImageContext';
+import { playAudio } from '../../lib/audio';
 
 export interface CardViewProps<C extends StudyCard = StudyCard> {
   card: C;
@@ -32,6 +33,7 @@ export function CardView(props: CardViewProps) {
   const { card } = props;
   const image = useImageSrc(card.image);
   const hintImage = useImageSrc(card.hintImage);
+  const audio = useImageSrc(card.audio);
   // Flashcards show their hint on the front themselves.
   const hasHint = card.type !== 'flashcard' && !!(card.hint || hintImage);
   const [hintOpen, setHintOpen] = useState(false);
@@ -39,6 +41,18 @@ export function CardView(props: CardViewProps) {
     <div className={`card card-${card.type}`} inert={props.locked}>
       <div className="card-head">
         <span className="card-type">{props.label ?? CARD_KIND_LABELS[cardKind(card)]}</span>
+        {/* Dictation plays the recording from its own Play button. */}
+        {audio && card.type !== 'dictation' && (
+          <button
+            type="button"
+            className="chip audio-btn"
+            title="Play the recording"
+            aria-label="Play the recording"
+            onClick={() => playAudio(audio)}
+          >
+            🔊 Audio
+          </button>
+        )}
         {/* In the header from the start: a hint is only useful before answering. */}
         {hasHint && (
           <button

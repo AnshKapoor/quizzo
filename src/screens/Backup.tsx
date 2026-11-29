@@ -460,11 +460,21 @@ export function Backup({ library, update, onBackupNow, autoError, onHelp, onBack
 
             {scriptVersion !== null && scriptVersion < SCRIPT_VERSION && (
               <div className="notice">
-                <strong>Update the script in your Sheet to stop backups piling up.</strong> The script there is
-                version {scriptVersion}: it adds a new backup every time instead of replacing the latest one
-                {scriptVersion < 2 ? ', and stores every picture again in every backup' : ''}. Version {SCRIPT_VERSION}{' '}
-                keeps one latest backup per device, tidies up the repeated ones on the next backup, and adds named
-                backups. Backups keep working either way.
+                {scriptVersion >= 3 ? (
+                  <>
+                    <strong>Update the script in your Sheet to back up audio.</strong> The script there is version{' '}
+                    {scriptVersion}, which can only store pictures. Version {SCRIPT_VERSION} also stores the
+                    recordings on your cards. Everything else keeps working either way.
+                  </>
+                ) : (
+                  <>
+                    <strong>Update the script in your Sheet to stop backups piling up.</strong> The script there is
+                    version {scriptVersion}: it adds a new backup every time instead of replacing the latest one
+                    {scriptVersion < 2 ? ', and stores every picture again in every backup' : ''}. Version{' '}
+                    {SCRIPT_VERSION} keeps one latest backup per device, tidies up the repeated ones on the next
+                    backup, adds named backups and stores audio. Backups keep working either way, but not audio.
+                  </>
+                )}
                 <ol>
                   <li>
                     <button type="button" onClick={() => flashCopied('update', appsScript(cloud.key))}>

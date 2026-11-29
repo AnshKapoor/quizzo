@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { DictationCard } from '../../types';
 import { compareWords, dictationCorrect, type WordResult } from '../../lib/diff';
 import { canSpeak, speak } from '../../lib/speech';
+import { playAudio } from '../../lib/audio';
+import { useImageSrc } from '../ImageContext';
 import { CardAction, CheckButton, Explanation, Feedback, SpecialCharBar } from '../common';
 import type { CardViewProps } from './CardView';
 
@@ -11,11 +13,14 @@ export function DictationView({ card, lang, onAnswer, autoPlay }: CardViewProps<
   const [result, setResult] = useState<WordResult[] | null>(null);
   const [showText, setShowText] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const audio = canSpeak();
+  // A recording on the card replaces the computer voice.
+  const recording = useImageSrc(card.audio);
+  const audio = canSpeak() || !!recording;
+  const play = (rate?: number) => (recording ? playAudio(recording) : speak(card.text, lang, rate));
 
   useEffect(() => {
-    if (autoPlay && audio) speak(card.text, lang);
-  }, [autoPlay, audio, card, lang]);
+    if (autoPlay && audio) play();
+  }, [autoPlay, audio, card, lang, recording]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const check = () => {
     if (result || !value.trim()) return;
@@ -43,12 +48,14 @@ export function DictationView({ card, lang, onAnswer, autoPlay }: CardViewProps<
       <div className="prompt">Write what you hear</div>
       {audio ? (
         <div className="row">
-          <button type="button" className="play" onClick={() => speak(card.text, lang)}>
+          <button type="button" className="play" onClick={() => play()}>
             ▶ Play
           </button>
+          {!recording && canSpeak() && (
           <button type="button" onClick={() => speak(card.text, lang, 0.6)}>
             🐢 Slowly
           </button>
+          )}
         </div>
       ) : (
         <div className="notice">

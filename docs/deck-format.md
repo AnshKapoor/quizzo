@@ -33,6 +33,7 @@ and listed after import.
 | `tags`        | no       | list of strings                                      |
 | `image`       | no       | picture shown with the question: `data:image/…;base64,…` (what the editor saves) or an `https://` link |
 | `hintImage`   | no       | picture shown with the hint, same format as `image`  |
+| `audio`       | no       | a recording or clip played with the question (🔊 on the card; dictation plays it instead of the computer voice): `data:audio/…;base64,…` (what the editor saves) or an `https://` link |
 | `time`        | no       | seconds in quizzes timed per card; missing = the default from Settings (30) |
 
 ## Card types

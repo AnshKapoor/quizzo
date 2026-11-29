@@ -3,6 +3,7 @@ import { blankCount } from './cloze';
 import { parseSpot } from './spot';
 import { uid } from './util';
 import { isImageSource } from './image';
+import { isAudioSource } from './audio';
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
@@ -16,6 +17,7 @@ export function validateCard(c: any): string | null {
     return '"updatedAt" must be a time (epoch milliseconds)';
   for (const k of ['image', 'hintImage'] as const)
     if (c[k] !== undefined && !isImageSource(c[k])) return `"${k}" must be a picture (data:image/… or an https link)`;
+  if (c.audio !== undefined && !isAudioSource(c.audio)) return '"audio" must be a sound (data:audio/… or an https link)';
   switch (c.type) {
     case 'flashcard':
       if (!isStr(c.front) || !isStr(c.back)) return 'flashcard needs "front" and "back"';

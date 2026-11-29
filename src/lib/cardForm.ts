@@ -43,6 +43,8 @@ export interface CardForm {
   /** Picture with the question (data URL or https link); empty = none. */
   image: string;
   hintImage: string;
+  /** A recording or clip played with the question; empty = none. */
+  audio: string;
 }
 
 export const CARD_TYPE_LABELS: Record<CardType, string> = {
@@ -114,6 +116,7 @@ export function emptyForm(type: CardType): CardForm {
     time: '',
     image: '',
     hintImage: '',
+    audio: '',
   };
 }
 
@@ -125,6 +128,7 @@ export function cardToForm(card: Card): CardForm {
   f.time = card.time ? String(card.time) : '';
   f.image = card.image ?? '';
   f.hintImage = card.hintImage ?? '';
+  f.audio = card.audio ?? '';
   switch (card.type) {
     case 'flashcard':
       Object.assign(f, { front: card.front, back: card.back, example: card.example ?? '' });
@@ -201,6 +205,7 @@ export function formToCard(f: CardForm, id: string): { card?: Card; error?: stri
     time: f.time.trim() ? seconds : undefined,
     image: f.image || undefined,
     hintImage: f.hintImage || undefined,
+    audio: f.audio || undefined,
   };
 
   let card: Card;
