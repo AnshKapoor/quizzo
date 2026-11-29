@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AnswerResult, Deck, Grade, Library, StudyItem } from '../types';
+import type { AnswerResult, Card, Deck, Grade, Library, StudyItem } from '../types';
 import { buildQueue } from '../lib/library';
 import { VARIANT_LABELS } from '../lib/vocab';
 import { DEFAULT_QUESTION_TIME, runningOut, URGENT_QUESTION_SECONDS } from '../lib/quiz';
@@ -7,6 +7,7 @@ import { CardView } from '../components/cards/CardView';
 import { ActionSlotContext } from '../components/common';
 import { MusicButton, useQuizMusic } from '../components/MusicButton';
 import { defaultGrade, GradePicker } from '../components/GradePicker';
+import { CardEditOverlay, refreshItems } from '../components/CardEditOverlay';
 
 interface Props {
   deck: Deck;
@@ -16,10 +17,12 @@ interface Props {
   defaultTime?: number;
   /** `itemKey` is the card id, or `cardId#variant` for generated vocabulary questions. */
   onRecord: (itemKey: string, grade: Grade) => void;
+  /** Saves an edited card back to the deck. */
+  onSaveCard: (card: Card) => void;
   onExit: () => void;
 }
 
-export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME, onRecord, onExit }: Props) {
+export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME, onRecord, onSaveCard, onExit }: Props) {
   // Snapshot the queue once; recording answers must not reshuffle it mid-session.
   const [queue, setQueue] = useState<StudyItem[]>(() => buildQueue(deck, library, mode));
   const [pos, setPos] = useState(0);
@@ -39,6 +42,9 @@ export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME
 
   /** The bottom bar's slot for the card's Check button and result. */
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+
+  /** The card being edited on the spot, once its question is answered. */
+  const [editing, setEditing] = useState<Card | null>(null);
 
   const item = queue[pos];
   const finished = pos >= queue.length;
@@ -107,6 +113,7 @@ export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (editing) return;
       if (e.key === 'Enter' && settled && !finished) {
         e.preventDefault();
         next();
@@ -115,6 +122,14 @@ export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  const sourceCard = item && deck.cards.find((c) => c.id === item.sourceId);
+
+  const saveEdit = (card: Card) => {
+    onSaveCard(card);
+    setQueue((q) => refreshItems(q, card, deck));
+    setEditing(null);
+  };
 
   const restart = () => {
     setQueue(buildQueue(deck, library, mode));
@@ -139,6 +154,18 @@ export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME
         <span className="mode-pill">{mode === 'review' ? 'Review' : '⏱ Quiz'}</span>
         {mode === 'quiz' && !finished && <MusicButton {...music} />}
         <span className="counter">{Math.min(pos + 1, queue.length)} / {queue.length}</span>
+        {settled && !finished && sourceCard && (
+          <button
+            type="button"
+            className="bar-btn edit-btn"
+            title="Edit this card"
+            aria-label="Edit this card"
+            onClick={() => setEditing(sourceCard)}
+          >
+            <span aria-hidden="true">✎</span>
+            <span className="label">Edit</span>
+          </button>
+        )}
       </header>
       <div className="progress">
         <div style={{ width: `${queue.length ? (pos / queue.length) * 100 : 100}%` }} />
@@ -215,6 +242,10 @@ export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME
             )}
           </div>
         </footer>
+      )}
+
+      {editing && (
+        <CardEditOverlay deck={deck} card={editing} defaultTime={defaultTime} onSave={saveEdit} onCancel={() => setEditing(null)} />
       )}
     </div>
   );

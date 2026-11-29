@@ -1072,3 +1072,16 @@ kbd {
 .answer-bar :is(.check-btn, .next-btn) { flex: 1; min-height: 48px; }
 .answer-bar .skip-btn { order: -1; min-height: 48px; }
 .answer-bar .grades .grade { min-height: 48px; background: var(--surface); }
+
+/* ---------- search ---------- */
+.search-box { position: relative; margin: 0 0 0.75rem; }
+.search-box input { width: 100%; padding-right: 2.4rem; }
+.search-box .icon-btn { position: absolute; right: 0.2rem; top: 50%; transform: translateY(-50%); }
+.search-results h2 { font-size: 1rem; margin: 0 0 0.5rem; color: var(--muted); }
+.search-results .due-label { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- editing a card in the middle of a quiz ---------- */
+.edit-overlay { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--bg); animation: fade-in 0.18s ease-out; }
+.bar .edit-btn { flex: none; }
+.bar .counter + .edit-btn, .bar .clock + .edit-btn { margin-left: 0.25rem; }
+.search-box input::-webkit-search-cancel-button { display: none; }

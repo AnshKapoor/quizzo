@@ -191,7 +191,9 @@ export default function App() {
         backLabel="Home"
         ownerId={CUSTOM_QUIZ_OWNER}
         defaultTime={defaultQuestionTime(lib)}
+        decks={lib.decks}
         onRecord={recordAnswer}
+        onSaveCard={(deckId, card) => update((l) => L.saveCard(l, deckId, card))}
         onFinish={(attempt) => update((l) => addAttempt(l, attempt))}
         onExit={home}
       />
@@ -224,6 +226,10 @@ export default function App() {
       <Home
         library={lib}
         onOpen={(deckId) => setView({ name: 'deck', deckId })}
+        onEditCard={(deckId, cardId) => {
+          const c = lib.decks.find((d) => d.id === deckId)?.cards.find((x) => x.id === cardId);
+          if (c) setView({ name: 'edit', deckId, cardId, kind: cardKind(c) });
+        }}
         onStudy={(deckId, mode) => setView({ name: 'study', deckId, mode })}
         onImport={importFile}
         onHelp={help}
@@ -275,6 +281,7 @@ export default function App() {
         mode={view.mode}
         defaultTime={defaultQuestionTime(lib)}
         onRecord={(cardId, grade) => update((l) => L.recordAnswer(l, deck.id, cardId, grade))}
+        onSaveCard={(card) => update((l) => L.saveCard(l, deck.id, card))}
         onExit={() => setView({ name: 'deck', deckId: deck.id })}
       />
     );
@@ -291,7 +298,9 @@ export default function App() {
         backLabel={deck.title}
         ownerId={deck.id}
         defaultTime={defaultQuestionTime(lib)}
+        decks={lib.decks}
         onRecord={recordAnswer}
+        onSaveCard={(deckId, card) => update((l) => L.saveCard(l, deckId, card))}
         onFinish={(attempt) => update((l) => addAttempt(l, attempt))}
         onExit={back}
       />

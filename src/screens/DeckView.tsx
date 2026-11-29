@@ -8,6 +8,8 @@ import { deckToFile, downloadJson, slug } from '../lib/storage';
 import { inlineDeckImages } from '../lib/image';
 import { CARD_HELP } from '../lib/help';
 import { Sheet } from '../components/Sheet';
+import { cardMatches } from '../lib/search';
+import { SearchBox } from '../components/SearchBox';
 
 const LANGUAGES: Record<string, string> = { de: 'German', fr: 'French', es: 'Spanish', it: 'Italian', en: 'English' };
 const TYPES = CARD_KINDS;
@@ -37,6 +39,7 @@ function dueLabel(due: number | undefined): string {
 export function DeckView(p: Props) {
   const { deck, library } = p;
   const [filter, setFilter] = useState<CardKind | 'all'>('all');
+  const [query, setQuery] = useState('');
   /** The timed quiz being created or edited. */
   const [editing, setEditing] = useState<QuizPreset | null>(null);
   /** Which bottom sheet is open: the card type picker or the deck menu. */
@@ -52,7 +55,7 @@ export function DeckView(p: Props) {
     p.onChange({ ...deck, quizzes: rest.length ? rest : undefined });
   };
   const stats = deckStats(deck, library);
-  const cards = filter === 'all' ? deck.cards : deck.cards.filter((c) => cardKind(c) === filter);
+  const cards = deck.cards.filter((c) => (filter === 'all' || cardKind(c) === filter) && cardMatches(c, query));
 
   return (
     <div className="screen">
@@ -190,6 +193,10 @@ export function DeckView(p: Props) {
         </div>
 
         {deck.cards.length > 0 && (
+          <SearchBox value={query} onChange={setQuery} placeholder="Search cards in this deck" />
+        )}
+
+        {deck.cards.length > 0 && (
           <div className="row filter-row">
             {(['all', ...TYPES] as const)
               .filter((t) => t === 'all' || t === filter || deck.cards.some((c) => cardKind(c) === t))
@@ -225,7 +232,8 @@ export function DeckView(p: Props) {
               </button>
             </li>
           ))}
-          {cards.length === 0 && (
+          {cards.length === 0 && deck.cards.length > 0 && <li className="sub">No cards match{query.trim() ? ` "${query.trim()}"` : ''}.</li>}
+          {cards.length === 0 && deck.cards.length === 0 && (
             <li className="sub">
               No cards here yet. Press "+ Add card" to make the first one.
               <button type="button" className="ghost help-link" onClick={() => p.onHelp('cards')}>

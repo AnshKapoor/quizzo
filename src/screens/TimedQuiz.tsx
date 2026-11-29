@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AnswerResult, Grade, Library, QuizAttempt, QuizPreset } from '../types';
+import type { AnswerResult, Card, Deck, Grade, Library, QuizAttempt, QuizPreset } from '../types';
 import { progressKey } from '../lib/library';
 import { CARD_KIND_LABELS, cardKind, cardSummary } from '../lib/cardForm';
 import {
@@ -19,6 +19,7 @@ import { MusicButton, useQuizMusic } from '../components/MusicButton';
 import { CardView } from '../components/cards/CardView';
 import { ActionSlotContext } from '../components/common';
 import { defaultGrade, GradePicker } from '../components/GradePicker';
+import { CardEditOverlay, refreshItems } from '../components/CardEditOverlay';
 
 interface Props {
   quiz: QuizPreset;
@@ -34,7 +35,11 @@ interface Props {
   ownerId: string;
   /** Seconds per question for cards without their own time, when the quiz is timed per card. */
   defaultTime: number;
+  /** Every deck, so a question can be edited in the deck it came from. */
+  decks: Deck[];
   onRecord: (deckId: string, itemKey: string, grade: Grade) => void;
+  /** Saves an edited card back to its deck. */
+  onSaveCard: (deckId: string, card: Card) => void;
   onFinish: (attempt: QuizAttempt) => void;
   onExit: () => void;
 }
@@ -50,7 +55,7 @@ const OUTCOME_TEXT: Record<Outcome, string> = {
   unanswered: 'Not answered',
 };
 
-export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, defaultTime, onRecord, onFinish, onExit }: Props) {
+export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, defaultTime, decks, onRecord, onSaveCard, onFinish, onExit }: Props) {
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [queue, setQueue] = useState<QuizItem[]>([]);
   const [pos, setPos] = useState(0);
@@ -68,6 +73,8 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
   const [used, setUsed] = useState(0);
   /** The mark the current question will get; the learner can change it until they move on. */
   const [pending, setPending] = useState<Grade | null>(null);
+  /** The card being edited on the spot (with its deck), once its question is answered or the quiz is over. */
+  const [editing, setEditing] = useState<{ deck: Deck; card: Card; since: number } | null>(null);
   const reported = useRef(false);
   /** The bottom bar's slot for the card's Check button and result. */
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -160,7 +167,8 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== 'running') return;
+    // The clocks stand still while a card is being edited.
+    if (phase !== 'running' || editing) return;
     if (totalLeft !== null && totalLeft <= 0) {
       commit();
       finish(true);
@@ -182,6 +190,7 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (editing) return;
       if (e.key === 'Enter' && phase === 'running' && settled) {
         e.preventDefault();
         goTo(pos + 1, outcomes);
@@ -192,6 +201,27 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
   });
 
   const item = queue[pos];
+
+  const startEdit = (it: QuizItem) => {
+    const deck = decks.find((d) => d.id === it.deckId);
+    const card = deck?.cards.find((c) => c.id === it.sourceId);
+    if (deck && card) setEditing({ deck, card, since: Date.now() });
+  };
+  const closeEdit = () => {
+    // Time spent editing does not count against the quiz or the question.
+    if (editing && phase === 'running') {
+      const spent = Date.now() - editing.since;
+      setStartedAt((t) => t + spent);
+      if (!settled) setQuestionAt((t) => t + spent);
+    }
+    setEditing(null);
+  };
+  const saveEdit = (card: Card) => {
+    if (!editing) return;
+    onSaveCard(editing.deck.id, card);
+    setQueue((q) => refreshItems(q, card, editing.deck));
+    closeEdit();
+  };
   const correct = outcomes.filter((o) => o === 'right').length;
   const low = (s: number | null, limit: number) => s !== null && s <= Math.min(30, limit / 4);
 
@@ -214,6 +244,18 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
               </span>
             )}
           </>
+        )}
+        {phase === 'running' && settled && item && decks.some((d) => d.id === item.deckId) && (
+          <button
+            type="button"
+            className="bar-btn edit-btn"
+            title="Edit this card"
+            aria-label="Edit this card"
+            onClick={() => startEdit(item)}
+          >
+            <span aria-hidden="true">✎</span>
+            <span className="label">Edit</span>
+          </button>
         )}
       </header>
       {phase === 'running' && (
@@ -312,6 +354,15 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
                   </span>
                   <span className="badge">{it.variant ? VARIANT_LABELS[it.variant] : CARD_KIND_LABELS[cardKind(it.card)]}</span>
                   <span className="summary">{cardSummary(it.card)}</span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Edit this card"
+                    aria-label="Edit this card"
+                    onClick={() => startEdit(it)}
+                  >
+                    ✎
+                  </button>
                 </li>
               ))}
             </ol>
@@ -343,6 +394,10 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
             )}
           </div>
         </footer>
+      )}
+
+      {editing && (
+        <CardEditOverlay deck={editing.deck} card={editing.card} defaultTime={defaultTime} onSave={saveEdit} onCancel={closeEdit} />
       )}
     </div>
   );

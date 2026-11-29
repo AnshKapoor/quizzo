@@ -1,4 +1,7 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { CARD_KIND_LABELS, cardKind, cardSummary } from '../lib/cardForm';
+import { searchLibrary } from '../lib/search';
+import { SearchBox } from '../components/SearchBox';
 import type { Library } from '../types';
 import { deckStats } from '../lib/library';
 import { deckToFile, downloadJson, slug } from '../lib/storage';
@@ -8,6 +11,8 @@ import { CUSTOM_QUIZ_OWNER, customQuizItems, customQuizToDeck, percent, quizAtte
 interface Props {
   library: Library;
   onOpen: (deckId: string) => void;
+  /** Opens a card in the editor (from a search result). */
+  onEditCard: (deckId: string, cardId: string) => void;
   onStudy: (deckId: string, mode: 'review' | 'quiz') => void;
   onNewDeck: () => void;
   onImport: (file: File) => void;
@@ -24,6 +29,9 @@ export function Home(p: Props) {
   const { library, onOpen, onStudy, onNewDeck, onImport, onHelp } = p;
   const customQuizzes = library.customQuizzes ?? [];
   const fileInput = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState('');
+  const hits = searchLibrary(library, query);
+  const searching = query.trim().length > 0;
 
   return (
     <div className="screen">
@@ -81,6 +89,29 @@ export function Home(p: Props) {
       )}
 
       {library.decks.some((d) => d.cards.length) && (
+        <SearchBox value={query} onChange={setQuery} placeholder="Search all cards and questions" />
+      )}
+
+      {searching && (
+        <section className="search-results">
+          <h2>{hits.length ? `${hits.length >= 50 ? '50+' : hits.length} match${hits.length === 1 ? '' : 'es'}` : 'No matches'}</h2>
+          <ul className="card-list">
+            {hits.map((h) => (
+              <li key={`${h.deckId}-${h.card.id}`}>
+                <span className={`badge badge-${cardKind(h.card)}`}>{CARD_KIND_LABELS[cardKind(h.card)]}</span>
+                <button type="button" className="summary" onClick={() => p.onEditCard(h.deckId, h.card.id)}>
+                  {cardSummary(h.card)}
+                </button>
+                <button type="button" className="ghost due-label" onClick={() => onOpen(h.deckId)} title="Open this deck">
+                  {h.deckTitle}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!searching && library.decks.some((d) => d.cards.length) && (
         <section className="quizzes custom-quizzes">
           <div className="row wrap section-head">
             <h2>Custom quizzes</h2>
@@ -157,8 +188,8 @@ export function Home(p: Props) {
         </section>
       )}
 
-      {library.decks.length > 0 && <h2 className="decks-head">Decks</h2>}
-      <div className="deck-grid">
+      {!searching && library.decks.length > 0 && <h2 className="decks-head">Decks</h2>}
+      <div className="deck-grid" style={searching ? { display: 'none' } : undefined}>
         {library.decks.map((d, i) => {
           const s = deckStats(d, library);
           // The first-run tour points at the first deck.
