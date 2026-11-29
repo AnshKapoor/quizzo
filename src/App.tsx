@@ -29,6 +29,7 @@ import { Help } from './screens/Help';
 import { Backup } from './screens/Backup';
 import { normalizeImages } from './lib/image';
 import { ImagesContext } from './components/ImageContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { resetTours, Tour, type TourId } from './components/Tour';
 import { backupPayload, CloudClient, CloudError, defaultDeviceName, fingerprint } from './lib/cloud';
 
@@ -339,7 +340,7 @@ export default function App() {
     <ImagesContext.Provider value={lib.images}>
       {saveError && <div className="banner error">Could not save: {saveError}</div>}
       <div key={viewKey} className="view">
-        {screen}
+        <ErrorBoundary key={viewKey} onReset={home}>{screen}</ErrorBoundary>
       </div>
       {tour && <Tour key={tour} id={tour} />}
     </ImagesContext.Provider>

@@ -1085,3 +1085,4 @@ kbd {
 .bar .edit-btn { flex: none; }
 .bar .counter + .edit-btn, .bar .clock + .edit-btn { margin-left: 0.25rem; }
 .search-box input::-webkit-search-cancel-button { display: none; }
+.sound-toggle.muted { opacity: 0.6; }

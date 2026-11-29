@@ -127,7 +127,7 @@ export function Study({ deck, library, mode, defaultTime = DEFAULT_QUESTION_TIME
 
   const saveEdit = (card: Card) => {
     onSaveCard(card);
-    setQueue((q) => refreshItems(q, card, deck));
+    setQueue((q) => refreshItems(q, card, deck, pos + 1));
     setEditing(null);
   };
 

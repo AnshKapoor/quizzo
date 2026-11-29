@@ -29,11 +29,15 @@ export function CardEditOverlay({ deck, card, defaultTime, onSave, onCancel }: P
   );
 }
 
-/** Replaces the questions of an edited card in a queue, so later appearances show the new text. */
-export function refreshItems<T extends StudyItem>(queue: T[], card: Card, deck: Deck): T[] {
+/**
+ * Replaces the questions of an edited card in a queue, so later appearances show the new text.
+ * Only entries from index `from` on: the question on screen keeps the shape it was answered with
+ * (its views hold state sized for it, and a card with different words or options would break them).
+ */
+export function refreshItems<T extends StudyItem>(queue: T[], card: Card, deck: Deck, from: number): T[] {
   const fresh = new Map(expandCard(card, deck).map((it) => [it.key, it]));
-  return queue.map((it) => {
-    const next = it.sourceId === card.id ? fresh.get(it.key) : undefined;
+  return queue.map((it, i) => {
+    const next = i >= from && it.sourceId === card.id ? fresh.get(it.key) : undefined;
     return next ? { ...it, card: next.card } : it;
   });
 }

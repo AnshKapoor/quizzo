@@ -163,4 +163,4 @@ jobs:
 
           Android signing certificate SHA-256: 24:FA:6F:D8:16:D2:7C:59:6A:74:93:99:27:27:DE:4F:BF:C2:B5:95:14:29:7E:90:B8:20:E8:90:C8:6C:08:2C
 
-          Known limitations on Android: read-aloud and dictation audio are not available yet, and saving files (Export JSON, backup file) doesn't work yet. Use the Google Sheet backup there."
+          Known limitation on Android: saving files (Export JSON, backup file) does not work yet. Use the Google Sheet backup there."

@@ -219,7 +219,8 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
   const saveEdit = (card: Card) => {
     if (!editing) return;
     onSaveCard(editing.deck.id, card);
-    setQueue((q) => refreshItems(q, card, editing.deck));
+    // While a question is on screen it keeps its old shape; after the quiz the results list shows the new text.
+    setQueue((q) => refreshItems(q, card, editing.deck, phase === 'running' ? pos + 1 : 0));
     closeEdit();
   };
   const correct = outcomes.filter((o) => o === 'right').length;

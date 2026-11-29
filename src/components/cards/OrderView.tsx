@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { OrderCard } from '../../types';
 import { sameSentence, wordPlacement } from '../../lib/answer';
 import { shuffleIndexes } from '../../lib/util';
-import { speak } from '../../lib/speech';
+import { speak, wordsMuted } from '../../lib/speech';
+import { WordSoundToggle } from '../WordSoundToggle';
 import { CardAction, CheckButton, Explanation, Feedback, SpeakButton } from '../common';
 import { useDragDrop } from '../useDragDrop';
 import { useFlip } from '../useFlip';
@@ -39,7 +40,7 @@ export function OrderView({ card, lang, onAnswer }: CardViewProps<OrderCard>) {
   // Words glide between the pool and the sentence.
   const flip = useFlip<HTMLDivElement>([built, locked]);
   /** Reads a word aloud when it is placed, like Duolingo (nothing on devices without speech). */
-  const say = (i: number) => speak(card.tokens[i].replace(/^[\s.,;:!?«»„“”"'()]+|[\s.,;:!?«»„“”"'()]+$/g, ''), lang, 0.85);
+  const say = (i: number) => !wordsMuted() && speak(card.tokens[i].replace(/^[\s.,;:!?«»„“”"'()]+|[\s.,;:!?«»„“”"'()]+$/g, ''), lang, 0.85);
 
   // Drag a word into the sentence (onto a word = insert before it), within it, or back to the pool.
   const startDrag = useDragDrop<number>((tok, zone) => {
@@ -59,7 +60,9 @@ export function OrderView({ card, lang, onAnswer }: CardViewProps<OrderCard>) {
 
   return (
     <div className="card-body" ref={flip.ref}>
-      <div className="prompt">{card.prompt || 'Put the words in order'}</div>
+      <div className="prompt">
+        {card.prompt || 'Put the words in order'} <WordSoundToggle />
+      </div>
       {card.translation && <div className="sub translation">{card.translation}</div>}
       <div data-drop="line" className={`order-line dropzone ${locked ? (result ? 'correct' : 'wrong') : ''}`}>
         {built.length === 0 && <span className="placeholder">Tap or drag the words below…</span>}
