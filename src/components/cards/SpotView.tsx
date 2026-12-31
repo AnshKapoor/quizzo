@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { SpotCard } from '../../types';
 import { correctedSentence, parseSpot } from '../../lib/spot';
 import { CardAction, CheckButton, Explanation, Feedback, SpeakButton } from '../common';
@@ -41,7 +41,7 @@ export function SpotView({ card, lang, onAnswer }: CardViewProps<SpotCard>) {
                 ? 'wrong'
                 : '';
           return (
-            <span key={i} className="spot-wrap">
+            <span key={i} className="spot-wrap" style={{ '--i': i } as CSSProperties}>
               <button
                 type="button"
                 className={`word ${state}`}

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { TableCard } from '../../types';
 import { shuffle } from '../../lib/util';
 import { CheckButton, Explanation, Feedback } from '../common';
 import { useDragDrop } from '../useDragDrop';
+import { useFlip } from '../useFlip';
 import type { CardViewProps } from './CardView';
 
 /** Fill the table: drag words from the bank into the cells (or tap a word, then a cell). */
@@ -15,6 +16,9 @@ export function TableView({ card, onAnswer }: CardViewProps<TableCard>) {
   const [filled, setFilled] = useState<(number | null)[]>(() => answers.map(() => null));
   const [active, setActive] = useState(0);
   const [checked, setChecked] = useState(false);
+
+  // Words glide smoothly between the bank and table cells.
+  const flip = useFlip<HTMLDivElement>([filled, checked]);
 
   const fill = (cell: number, tile: number) => {
     if (checked) return;
@@ -29,7 +33,10 @@ export function TableView({ card, onAnswer }: CardViewProps<TableCard>) {
     setFilled((f) => f.map((t, i) => (i === cell ? null : t)));
     setActive(cell);
   };
-  const startDrag = useDragDrop<number>((tile, zone) => fill(Number(zone.slice(2)), tile));
+  const startDrag = useDragDrop<number>((tile, zone) => {
+    flip.skipNext(tile); // already where it was dropped
+    fill(Number(zone.slice(2)), tile);
+  });
 
   const rightAt = (cell: number) => filled[cell] !== null && tiles[filled[cell]!] === answers[cell];
   const correct = checked && answers.every((_, i) => rightAt(i));
@@ -41,7 +48,7 @@ export function TableView({ card, onAnswer }: CardViewProps<TableCard>) {
   };
 
   return (
-    <div className="card-body">
+    <div className="card-body" ref={flip.ref}>
       <div className="prompt">{card.prompt || 'Fill in the table'}</div>
       {!checked && <div className="sub">Drag the words into the table, or tap a word to put it in the marked cell.</div>}
       <div className="table-wrap">
@@ -62,10 +69,11 @@ export function TableView({ card, onAnswer }: CardViewProps<TableCard>) {
                   const t = filled[cell];
                   const state = checked ? (rightAt(cell) ? 'correct' : 'wrong') : active === cell ? 'active' : '';
                   return (
-                    <td key={c}>
+                    <td key={c} style={{ '--i': cell } as CSSProperties}>
                       <button
                         type="button"
                         data-drop={`c:${cell}`}
+                        data-flip={t === null ? undefined : t}
                         className={`bank-blank table-cell dropzone ${state}`}
                         disabled={checked}
                         aria-label={`${row[0]}, ${card.columns[c + 1]}`}
@@ -88,6 +96,8 @@ export function TableView({ card, onAnswer }: CardViewProps<TableCard>) {
             <button
               key={i}
               type="button"
+              data-flip={i}
+              style={{ '--i': i } as CSSProperties}
               className={`token draggable ${filled.includes(i) ? 'used' : ''}`}
               disabled={filled.includes(i)}
               onPointerDown={(e) => startDrag(e, i)}

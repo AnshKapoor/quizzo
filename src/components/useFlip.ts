@@ -3,10 +3,10 @@
 // gap), the tile glides from where it was instead of jumping. Hidden placeholders (.used) are ignored.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-const DURATION = 240;
-const EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const DURATION = 280;
+const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function useFlip<T extends HTMLElement>(deps: unknown[]) {
@@ -29,11 +29,20 @@ export function useFlip<T extends HTMLElement>(deps: unknown[]) {
       if (!before || skip.current.has(tile.dataset.flip!) || reducedMotion() || typeof tile.animate !== 'function') return;
       const dx = before.left - (r.left - base.left);
       const dy = before.top - (r.top - base.top);
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      tile.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], {
-        duration: DURATION,
-        easing: EASING,
-      });
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1) return;
+      const lift = dist > 28 ? 1.06 : 1.03;
+      tile.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(1)` },
+          { transform: `translate(${dx * 0.35}px, ${dy * 0.35}px) scale(${lift})`, offset: 0.5 },
+          { transform: 'translate(0, 0) scale(1)' },
+        ],
+        {
+          duration: Math.min(340, DURATION + Math.round(dist * 0.12)),
+          easing: EASING,
+        },
+      );
     });
     last.current = now;
     skip.current.clear();

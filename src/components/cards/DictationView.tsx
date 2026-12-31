@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { DictationCard } from '../../types';
 import { compareWords, dictationCorrect, type WordResult } from '../../lib/diff';
 import { canSpeak, speak } from '../../lib/speech';
@@ -12,11 +12,28 @@ export function DictationView({ card, lang, onAnswer, autoPlay }: CardViewProps<
   const [value, setValue] = useState('');
   const [result, setResult] = useState<WordResult[] | null>(null);
   const [showText, setShowText] = useState(false);
+  const [playing, setPlaying] = useState<'normal' | 'slow' | null>(null);
+  const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const input = useRef<HTMLInputElement>(null);
   // A recording on the card replaces the computer voice.
   const recording = useImageSrc(card.audio);
   const audio = canSpeak() || !!recording;
-  const play = (rate?: number) => (recording ? playAudio(recording) : speak(card.text, lang, rate));
+
+  const pulse = (mode: 'normal' | 'slow') => {
+    setPlaying(mode);
+    if (pulseTimer.current) clearTimeout(pulseTimer.current);
+    pulseTimer.current = setTimeout(() => setPlaying(null), mode === 'slow' ? 1400 : 1000);
+  };
+
+  useEffect(() => () => {
+    if (pulseTimer.current) clearTimeout(pulseTimer.current);
+  }, []);
+
+  const play = (rate?: number) => {
+    pulse(rate && rate < 1 ? 'slow' : 'normal');
+    if (recording) playAudio(recording);
+    else speak(card.text, lang, rate);
+  };
 
   useEffect(() => {
     if (autoPlay && audio) play();
@@ -48,11 +65,11 @@ export function DictationView({ card, lang, onAnswer, autoPlay }: CardViewProps<
       <div className="prompt">Write what you hear</div>
       {audio ? (
         <div className="row">
-          <button type="button" className="play" onClick={() => play()}>
+          <button type="button" className={`play ${playing === 'normal' ? 'playing' : ''}`} onClick={() => play()}>
             ▶ Play
           </button>
           {!recording && canSpeak() && (
-          <button type="button" onClick={() => speak(card.text, lang, 0.6)}>
+          <button type="button" className={playing === 'slow' ? 'playing' : ''} onClick={() => play(0.6)}>
             🐢 Slowly
           </button>
           )}
@@ -77,7 +94,7 @@ export function DictationView({ card, lang, onAnswer, autoPlay }: CardViewProps<
       >
         <input
           ref={input}
-          className="dictation-input"
+          className={`dictation-input ${result ? (ok ? 'correct' : 'wrong') : ''}`}
           value={value}
           readOnly={!!result}
           autoComplete="off"
@@ -98,7 +115,7 @@ export function DictationView({ card, lang, onAnswer, autoPlay }: CardViewProps<
         <CardAction>
           <div className="dictation-result">
             {result.map((w, i) => (
-              <span key={i} className={`w-${w.status}`}>
+              <span key={i} style={{ '--i': i } as CSSProperties} className={`w-${w.status}`}>
                 {w.word}
               </span>
             ))}

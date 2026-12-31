@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { CategorizeCard } from '../../types';
 import { shuffle } from '../../lib/util';
 import { CheckButton, Explanation, Feedback } from '../common';
 import { useDragDrop } from '../useDragDrop';
+import { useFlip } from '../useFlip';
 import type { CardViewProps } from './CardView';
 
 export function CategorizeView({ card, onAnswer }: CardViewProps<CategorizeCard>) {
@@ -15,12 +16,18 @@ export function CategorizeView({ card, onAnswer }: CardViewProps<CategorizeCard>
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
 
+  // Words glide smoothly between the pool and groups.
+  const flip = useFlip<HTMLDivElement>([place, checked]);
+
   const put = (item: number, group: number | null) => {
     if (checked) return;
     setPlace((p) => p.map((g, i) => (i === item ? group : g)));
     setSelected(null);
   };
-  const startDrag = useDragDrop<number>((item, zone) => put(item, zone === 'pool' ? null : Number(zone.slice(2))));
+  const startDrag = useDragDrop<number>((item, zone) => {
+    flip.skipNext(item); // already where it was dropped
+    put(item, zone === 'pool' ? null : Number(zone.slice(2)));
+  });
   const tapZone = (group: number | null) => {
     if (selected !== null) put(selected, group);
   };
@@ -35,10 +42,12 @@ export function CategorizeView({ card, onAnswer }: CardViewProps<CategorizeCard>
     onAnswer({ correct: ok, grade: ok ? 'good' : 'again' });
   };
 
-  const tile = (i: number) => (
+  const tile = (i: number, order = i) => (
     <button
       key={i}
       type="button"
+      data-flip={i}
+      style={{ '--i': order } as CSSProperties}
       className={`tile draggable ${selected === i ? 'selected' : ''} ${checked ? (isRight(i) ? 'matched' : 'wrong-static') : ''}`}
       disabled={checked}
       onPointerDown={(e) => startDrag(e, i)}
@@ -53,7 +62,7 @@ export function CategorizeView({ card, onAnswer }: CardViewProps<CategorizeCard>
   );
 
   return (
-    <div className="card-body">
+    <div className="card-body" ref={flip.ref}>
       <div className="prompt">{card.prompt || 'Sort into groups'}</div>
       {!checked && <div className="sub">Drag each word into its group, or tap a word and then a group.</div>}
       {!checked && (
@@ -67,11 +76,14 @@ export function CategorizeView({ card, onAnswer }: CardViewProps<CategorizeCard>
           <div
             key={gi}
             data-drop={`g:${gi}`}
+            style={{ '--i': gi } as CSSProperties}
             className={`group dropzone ${selected !== null ? 'armed' : ''}`}
             onClick={() => tapZone(gi)}
           >
             <div className="group-name">{g.name}</div>
-            <div className="group-items">{items.map((_, i) => place[i] === gi && tile(i))}</div>
+            <div className="group-items">
+              {items.map((_, i) => place[i] === gi && tile(i, gi * 2 + (i % 4)))}
+            </div>
           </div>
         ))}
       </div>

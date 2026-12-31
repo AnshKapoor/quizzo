@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { FlashcardCard, Grade } from '../../types';
 import { CardAction, CheckButton, Explanation, SpeakButton } from '../common';
 import { GRADES } from '../GradePicker';
@@ -63,16 +63,17 @@ export function FlashcardView({ card, lang, onAnswer }: CardViewProps<FlashcardC
       {revealed && <Explanation text={card.explanation} />}
       {revealed && (
         <CardAction>
-        <div className="grades">
-          {GRADES.map((g) => (
+        <div className={`grades ${graded ? 'has-graded' : ''}`}>
+          {GRADES.map((g, i) => (
             <button
               key={g.grade}
               type="button"
+              style={{ '--i': i } as CSSProperties}
               className={`grade grade-${g.grade} ${graded === g.grade ? 'chosen' : ''}`}
               disabled={!!graded}
               onClick={() => grade(g.grade)}
             >
-              {g.label}
+              <span className="grade-label">{g.label}</span>
               <kbd>{g.key}</kbd>
             </button>
           ))}

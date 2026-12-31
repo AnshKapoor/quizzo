@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { OrderCard } from '../../types';
 import { sameSentence, wordPlacement } from '../../lib/answer';
 import { shuffleIndexes } from '../../lib/util';
@@ -72,6 +72,7 @@ export function OrderView({ card, lang, onAnswer }: CardViewProps<OrderCard>) {
             type="button"
             data-flip={i}
             data-drop={`w:${k}`}
+            style={{ '--i': k } as CSSProperties}
             className={`token draggable${locked ? (placed[k] ? ' placed-ok' : ' placed-bad') : ''}`}
             disabled={locked}
             onPointerDown={(e) => startDrag(e, i)}
@@ -84,11 +85,12 @@ export function OrderView({ card, lang, onAnswer }: CardViewProps<OrderCard>) {
       {/* Hidden once checked: every word is in the sentence, and the empty pool would leave a gap. */}
       {!locked && (
       <div data-drop="pool" className="order-pool">
-        {pool.map((i) => (
+        {pool.map((i, idx) => (
           <button
             key={i}
             type="button"
             data-flip={i}
+            style={{ '--i': idx } as CSSProperties}
             className={`token draggable ${built.includes(i) ? 'used' : ''}`}
             disabled={locked || built.includes(i)}
             onPointerDown={(e) => startDrag(e, i)}

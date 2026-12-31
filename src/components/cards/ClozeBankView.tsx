@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type CSSProperties } from 'react';
 import type { ClozeCard } from '../../types';
 import { checkTyped, isAccepted, type AnswerQuality } from '../../lib/answer';
 import { clozeSolution, parseCloze } from '../../lib/cloze';
@@ -64,6 +64,7 @@ export function ClozeBankView({ card, lang, onAnswer }: CardViewProps<ClozeCard>
               key={i}
               type="button"
               data-flip={i}
+              style={{ '--i': i } as CSSProperties}
               className={`token draggable ${filled.includes(i) ? 'used' : ''}`}
               disabled={filled.includes(i)}
               onPointerDown={(e) => startDrag(e, i)}
@@ -81,7 +82,7 @@ export function ClozeBankView({ card, lang, onAnswer }: CardViewProps<ClozeCard>
           const r = results?.[s.index];
           const state = r ? (isAccepted(r) ? 'correct' : 'wrong') : active === s.index ? 'active' : '';
           return (
-            <span key={k} className="blank-wrap">
+            <span key={k} className="blank-wrap" style={{ '--i': s.index } as CSSProperties}>
               <button
                 type="button"
                 data-drop={`b:${s.index}`}

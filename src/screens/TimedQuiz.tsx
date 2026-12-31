@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AnswerResult, Card, Deck, Grade, Library, QuizAttempt, QuizPreset } from '../types';
 import { progressKey } from '../lib/library';
 import { CARD_KIND_LABELS, cardKind, cardSummary } from '../lib/cardForm';
@@ -349,7 +349,7 @@ export function TimedQuiz({ quiz, pool, history, progress, backLabel, ownerId, d
             </div>
             <ol className="result-list">
               {queue.map((it, i) => (
-                <li key={it.key + i} className={`outcome-${outcomes[i]}`}>
+                <li key={it.key + i} style={{ '--i': Math.min(i, 12) } as CSSProperties} className={`outcome-${outcomes[i]}`}>
                   <span className="outcome" title={OUTCOME_TEXT[outcomes[i]]} aria-label={OUTCOME_TEXT[outcomes[i]]}>
                     {OUTCOME_ICON[outcomes[i]]}
                   </span>

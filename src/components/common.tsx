@@ -78,7 +78,10 @@ export function Feedback({ correct, children }: { correct: boolean; children?: R
   return (
     <CardAction>
       <div className={`feedback ${correct ? 'ok' : 'bad'}`} role="status">
-        <strong>{correct ? '✓ Richtig!' : '✗ Not quite'}</strong>
+        <strong>
+          <span className="feedback-icon" aria-hidden="true">{correct ? '✓' : '✗'}</span>{' '}
+          {correct ? 'Richtig!' : 'Not quite'}
+        </strong>
         {children}
       </div>
     </CardAction>

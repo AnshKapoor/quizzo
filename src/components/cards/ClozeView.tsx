@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ClozeCard } from '../../types';
 import { checkTyped, isAccepted, type AnswerQuality } from '../../lib/answer';
 import { clozeSolution, parseCloze } from '../../lib/cloze';
@@ -54,7 +54,7 @@ export function ClozeView({ card, lang, onAnswer, autoPlay }: CardViewProps<Cloz
           const r = results?.[s.index];
           const state = !r ? '' : isAccepted(r) ? 'correct' : 'wrong';
           return (
-            <span key={k} className="blank-wrap">
+            <span key={k} className="blank-wrap" style={{ '--i': s.index } as CSSProperties}>
               <input
                 ref={(el) => {
                   inputs.current[s.index] = el;

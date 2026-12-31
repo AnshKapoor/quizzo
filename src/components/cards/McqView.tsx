@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { McqCard } from '../../types';
 import { shuffleIndexes } from '../../lib/util';
 import { CheckButton, Explanation, Feedback, SpeakButton } from '../common';
@@ -38,13 +38,20 @@ export function McqView({ card, lang, onAnswer }: CardViewProps<McqCard>) {
       </div>
       {multi && <div className="sub">Select all that apply</div>}
       <div className="options">
-        {order.map((i) => {
+        {order.map((i, idx) => {
           const isSel = selected.includes(i);
           const isAns = card.answer.includes(i);
           const state = checked ? (isAns ? 'correct' : isSel ? 'wrong' : 'dim') : isSel ? 'selected' : '';
           return (
-            <button key={i} type="button" className={`option ${state}`} onClick={() => choose(i)} disabled={checked}>
-              {multi && <span className="checkbox">{isSel ? '☑' : '☐'}</span>}
+            <button
+              key={i}
+              type="button"
+              style={{ '--i': idx } as CSSProperties}
+              className={`option ${state}`}
+              onClick={() => choose(i)}
+              disabled={checked}
+            >
+              {multi && <span className={`checkbox ${isSel ? 'checked' : ''}`}>{isSel ? '☑' : '☐'}</span>}
               {card.options[i]}
             </button>
           );

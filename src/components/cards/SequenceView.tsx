@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { SequenceCard } from '../../types';
 import { moveItem, shuffleIndexes } from '../../lib/util';
 import { CardAction, CheckButton, Explanation, Feedback } from '../common';
 import { useDragDrop } from '../useDragDrop';
+import { useFlip } from '../useFlip';
 import type { CardViewProps } from './CardView';
 
 /** Drag the lines into the right order. Tap one line and then another to swap them, or use the arrows. */
@@ -12,6 +13,9 @@ export function SequenceView({ card, onAnswer }: CardViewProps<SequenceCard>) {
   const [order, setOrder] = useState<number[]>(start);
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
+
+  // Lines glide smoothly into their new positions when moved or swapped.
+  const flip = useFlip<HTMLDivElement>([order, checked]);
 
   // Compare text, so two identical lines are interchangeable.
   const rightAt = (pos: number) => card.items[order[pos]] === card.items[pos];
@@ -44,12 +48,12 @@ export function SequenceView({ card, onAnswer }: CardViewProps<SequenceCard>) {
   };
 
   return (
-    <div className="card-body">
+    <div className="card-body" ref={flip.ref}>
       <div className="prompt">{card.prompt || 'Put these in the right order'}</div>
       {!checked && <div className="sub">Drag the lines into order, or tap two lines to swap them.</div>}
       <ol className="sequence">
         {order.map((item, pos) => (
-          <li key={item} data-drop={`s:${pos}`} className="dropzone">
+          <li key={item} data-flip={item} data-drop={`s:${pos}`} style={{ '--i': pos } as CSSProperties} className="dropzone">
             <span className="seq-num">{pos + 1}</span>
             <button
               type="button"
@@ -95,7 +99,7 @@ export function SequenceView({ card, onAnswer }: CardViewProps<SequenceCard>) {
         <CardAction>
           <ol className="sequence-solution">
             {card.items.map((t, i) => (
-              <li key={i}>{t}</li>
+              <li key={i} style={{ '--i': i } as CSSProperties}>{t}</li>
             ))}
           </ol>
         </CardAction>
